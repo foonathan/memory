@@ -96,3 +96,32 @@ TEST_CASE("memory_pool_collection")
     }
     REQUIRE(alloc.no_allocated() == 0u);
 }
+
+TEST_CASE("memory_pool_collection block tail")
+{
+    SUBCASE("a single bucket takes ownership of the remaining space")
+    {
+        memory_pool_collection<node_pool, log2_buckets> pool(sizeof(void*), 4096);
+        REQUIRE(pool.capacity_left() > 0u);
+
+        auto node = pool.try_allocate_node(sizeof(void*));
+        REQUIRE(node);
+        CHECK(pool.capacity_left() == 0u);
+        CHECK(pool.pool_capacity_left(sizeof(void*)) > 0u);
+        pool.deallocate_node(node, sizeof(void*));
+    }
+
+    SUBCASE("a tail too small for the requested node stays in the arena")
+    {
+        memory_pool_collection<node_pool, log2_buckets> pool(128, 4096);
+        // Leave room for alignment padding and debug fences, but not a full node.
+        const auto tail = 2 * max_alignment + 2 * debug_fence_size;
+        pool.reserve(sizeof(void*), pool.capacity_left() - tail);
+        const auto remaining = pool.capacity_left();
+        REQUIRE(remaining > 0u);
+        REQUIRE(remaining < 128u);
+
+        CHECK(pool.try_allocate_node(128) == nullptr);
+        CHECK(pool.capacity_left() == remaining);
+    }
+}
