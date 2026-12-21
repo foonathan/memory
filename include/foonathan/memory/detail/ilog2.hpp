@@ -24,7 +24,9 @@ namespace foonathan
 
             inline std::size_t ilog2_base(std::uint64_t x)
             {
-#if defined(__GNUC__)
+#if defined(__GNUC__) || defined(__clang__)
+                if (x == 0)
+                    return 0;
                 unsigned long long value = x;
                 return sizeof(value) * CHAR_BIT - static_cast<unsigned>(__builtin_clzll(value));
 #else

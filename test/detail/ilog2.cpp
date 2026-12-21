@@ -60,3 +60,13 @@ TEST_CASE("detail::ilog2_ceil()")
     CHECK(ilog2_ceil((std::uint64_t(1) << 63) + 2063) == 64);
 }
 
+TEST_CASE("detail::ilog2_base()")
+{
+    CHECK(ilog2_base(0) == 0u);
+    for (auto i = 0u; i != 64u; ++i)
+    {
+        const auto power = std::uint64_t(1) << i;
+        CHECK(ilog2_base(power - 1) == i);
+        CHECK(ilog2_base(power) == i + 1);
+    }
+}
